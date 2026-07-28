@@ -2,277 +2,156 @@ import { CameraController } from "./js/camera.js";
 import { HandTracker } from "./js/handTracker.js";
 import { Renderer } from "./js/renderer.js";
 
-
-
-
 class CosmicHandApp {
+    constructor(){
+        this.video =
+        document.getElementById(
+            "cameraInput"
+        );
 
+        this.canvas =
+        document.getElementById(
+            "cosmicCanvas"
+        );
 
+        this.button =
+        document.getElementById(
+            "startButton"
+        );
 
-constructor(){
+        this.status =
+        document.getElementById(
+            "status"
+        );
 
+        this.camera =
+        new CameraController(
+            this.video
+        );
 
+        this.tracker =
+        new HandTracker();
 
-this.video =
-document.getElementById(
-"cameraInput"
-);
+        this.renderer =
+        new Renderer(
+            this.canvas
+        );
 
+        this.running = false;
+        this.initialized = false;
+        this.animationFrame = null;
 
+        this.setup();
+    }
 
-this.canvas =
-document.getElementById(
-"cosmicCanvas"
-);
+    setup(){
+        this.button.addEventListener(
+            "click",
+            ()=>this.start()
+        );
+    }
 
+    async start(){
+        if(this.running){
+            return;
+        }
 
+        this.button.disabled = true;
 
-this.button =
-document.getElementById(
-"startButton"
-);
+        try{
+            this.updateStatus(
+                "Starting camera..."
+            );
 
+            await this.camera.start();
 
+            if(!this.initialized){
+                this.updateStatus(
+                    "Loading hand AI..."
+                );
 
-this.status =
-document.getElementById(
-"status"
-);
+                await this.tracker.initialize();
 
+                this.updateStatus(
+                    "Loading segmentation AI..."
+                );
 
+                await this.renderer.initialize();
 
+                this.initialized = true;
+            }
 
+            this.running = true;
 
-this.camera =
-new CameraController(
-this.video
-);
+            this.button.innerText =
+            "Cosmic Hand Active";
 
+            this.updateStatus(
+                "Move your hand into the frame..."
+            );
 
+            this.loop();
+        }
+        catch(error){
+            console.error(error);
 
-this.tracker =
-new HandTracker();
+            this.running = false;
+            this.button.disabled = false;
 
+            this.updateStatus(
+                "Camera or AI loading failed. Please allow camera access and refresh."
+            );
+        }
+    }
 
+    async loop(){
+        if(!this.running){
+            return;
+        }
 
-this.renderer =
-new Renderer(
-this.canvas
-);
+        try{
+            await this.tracker.detect(
+                this.video
+            );
 
+            const hands =
+            this.tracker.getHands();
 
+            this.renderer.render(
+                hands,
+                this.video
+            );
 
-this.running =
-false;
+            this.updateStatus(
+                hands.length > 0
+                ? "Hand detected — holding the universe."
+                : "Move your hand into the frame..."
+            );
+        }
+        catch(error){
+            console.error(error);
 
+            this.updateStatus(
+                "Tracking hiccup detected — recovering..."
+            );
+        }
+        finally{
+            this.animationFrame =
+            requestAnimationFrame(
+                ()=>this.loop()
+            );
+        }
+    }
 
-
-this.setup();
-
-
-
+    updateStatus(text){
+        this.status.innerText =
+        text;
+    }
 }
-
-
-
-
-
-
-
-
-setup(){
-
-
-
-this.button.addEventListener(
-
-"click",
-
-()=>this.start()
-
-);
-
-
-
-}
-
-
-
-
-
-
-
-
-
-async start(){
-
-
-
-if(this.running)
-return;
-
-
-
-
-try{
-
-
-this.updateStatus(
-"Starting camera..."
-);
-
-
-
-await this.camera.start();
-
-
-
-
-this.updateStatus(
-"Loading hand AI..."
-);
-
-
-
-await this.tracker.initialize();
-
-
-
-await this.renderer.initialize();
-
-
-
-
-this.running =
-true;
-
-
-
-this.button.innerText =
-"Cosmic Hand Active";
-
-
-
-this.updateStatus(
-"Move your hand..."
-);
-
-
-
-this.loop();
-
-
-
-}
-
-catch(error){
-
-
-console.error(error);
-
-
-
-this.updateStatus(
-
-"Camera or AI loading failed"
-
-);
-
-
-
-}
-
-
-
-}
-
-
-
-
-
-
-
-
-
-async loop(){
-
-
-
-if(!this.running)
-return;
-
-
-
-await this.tracker.detect(
-
-this.video
-
-);
-
-
-
-const hands =
-this.tracker.getHands();
-
-
-
-this.renderer.render(
-
-hands,
-
-this.video
-
-);
-
-
-
-requestAnimationFrame(
-
-()=>this.loop()
-
-);
-
-
-
-}
-
-
-
-
-
-
-
-
-updateStatus(text){
-
-
-this.status.innerText =
-text;
-
-
-}
-
-
-
-
-}
-
-
-
-
-
-
 
 window.addEventListener(
-
-"DOMContentLoaded",
-
-()=>{
-
-
-new CosmicHandApp();
-
-
-}
-
+    "DOMContentLoaded",
+    ()=>{
+        new CosmicHandApp();
+    }
 );
