@@ -21,6 +21,26 @@ export class Galaxy {
         this.rotation = 0;
 
 
+        this.canvas =
+        document.createElement(
+            "canvas"
+        );
+
+
+        this.canvas.width =
+        width;
+
+
+        this.canvas.height =
+        height;
+
+
+        this.ctx =
+        this.canvas.getContext(
+            "2d"
+        );
+
+
 
         this.createGalaxy();
 
@@ -154,7 +174,7 @@ export class Galaxy {
 
 
         this.rotation +=
-        CONFIG.GALAXY_SPEED;
+        CONFIG.GALAXY_ROTATION_SPEED;
 
 
     }
@@ -171,11 +191,28 @@ export class Galaxy {
 
 
 
-        ctx.save();
+        const galaxyCtx =
+        this.ctx;
+
+
+        galaxyCtx.clearRect(
+
+            0,
+
+            0,
+
+            this.width,
+
+            this.height
+
+        );
+
+
+        galaxyCtx.save();
 
 
 
-        ctx.translate(
+        galaxyCtx.translate(
 
             this.width / 2,
 
@@ -185,7 +222,7 @@ export class Galaxy {
 
 
 
-        ctx.rotate(
+        galaxyCtx.rotate(
             this.rotation
         );
 
@@ -214,11 +251,11 @@ export class Galaxy {
 
 
 
-                ctx.beginPath();
+                galaxyCtx.beginPath();
 
 
 
-                ctx.fillStyle =
+                galaxyCtx.fillStyle =
                 `rgba(
                     255,
                     245,
@@ -231,7 +268,7 @@ export class Galaxy {
 
 
 
-                ctx.arc(
+                galaxyCtx.arc(
 
                     star.x,
 
@@ -247,7 +284,7 @@ export class Galaxy {
 
 
 
-                ctx.fill();
+                galaxyCtx.fill();
 
 
 
@@ -256,7 +293,24 @@ export class Galaxy {
 
 
 
-        ctx.restore();
+        galaxyCtx.restore();
+
+
+        if(ctx){
+
+
+            ctx.drawImage(
+
+                this.canvas,
+
+                0,
+
+                0
+
+            );
+
+
+        }
 
 
 
@@ -265,6 +319,16 @@ export class Galaxy {
 
 
 
+
+
+
+    getCanvas(){
+
+
+        return this.canvas;
+
+
+    }
 
 
 
