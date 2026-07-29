@@ -24,6 +24,16 @@ class CosmicHandApp {
             "status"
         );
 
+        this.handCount =
+        document.getElementById(
+            "handCount"
+        );
+
+        this.fpsCount =
+        document.getElementById(
+            "fpsCount"
+        );
+
         this.camera =
         new CameraController(
             this.video
@@ -40,6 +50,8 @@ class CosmicHandApp {
         this.running = false;
         this.initialized = false;
         this.animationFrame = null;
+        this.lastFrameTime = performance.now();
+        this.frameSamples = [];
 
         this.setup();
     }
@@ -47,8 +59,22 @@ class CosmicHandApp {
     setup(){
         this.button.addEventListener(
             "click",
-            ()=>this.start()
+            ()=>this.toggle()
         );
+
+        window.addEventListener(
+            "beforeunload",
+            ()=>this.stop()
+        );
+    }
+
+    async toggle(){
+        if(this.running){
+            this.stop();
+            return;
+        }
+
+        await this.start();
     }
 
     async start(){
@@ -82,9 +108,15 @@ class CosmicHandApp {
             }
 
             this.running = true;
+            this.lastFrameTime = performance.now();
+            this.frameSamples = [];
 
+            this.button.disabled = false;
             this.button.innerText =
-            "Cosmic Hand Active";
+            "Pause Experience";
+            this.button.classList.add(
+                "is-active"
+            );
 
             this.updateStatus(
                 "Move your hand into the frame..."
@@ -97,11 +129,43 @@ class CosmicHandApp {
 
             this.running = false;
             this.button.disabled = false;
+            this.button.innerText =
+            "Begin Experience";
+            this.button.classList.remove(
+                "is-active"
+            );
 
             this.updateStatus(
                 "Camera or AI loading failed. Please allow camera access and refresh."
             );
         }
+    }
+
+    stop(){
+        if(this.animationFrame){
+            cancelAnimationFrame(
+                this.animationFrame
+            );
+        }
+
+        this.running = false;
+        this.animationFrame = null;
+        this.camera.stop();
+        this.updateMetrics(
+            0,
+            0
+        );
+
+        this.button.disabled = false;
+        this.button.innerText =
+        "Begin Experience";
+        this.button.classList.remove(
+            "is-active"
+        );
+
+        this.updateStatus(
+            "Camera is offline"
+        );
     }
 
     async loop(){
@@ -120,6 +184,11 @@ class CosmicHandApp {
             this.renderer.render(
                 hands,
                 this.video
+            );
+
+            this.updateMetrics(
+                hands.length,
+                this.measureFPS()
             );
 
             this.updateStatus(
@@ -141,6 +210,47 @@ class CosmicHandApp {
                 ()=>this.loop()
             );
         }
+    }
+
+    measureFPS(){
+        const now =
+        performance.now();
+
+        const delta =
+        now - this.lastFrameTime;
+
+        this.lastFrameTime =
+        now;
+
+        if(delta <= 0){
+            return 0;
+        }
+
+        this.frameSamples.push(
+            1000 / delta
+        );
+
+        if(this.frameSamples.length > 20){
+            this.frameSamples.shift();
+        }
+
+        const average =
+        this.frameSamples.reduce(
+            (sum,value)=>sum+value,
+            0
+        ) / this.frameSamples.length;
+
+        return Math.round(
+            average
+        );
+    }
+
+    updateMetrics(hands,fps){
+        this.handCount.innerText =
+        hands;
+
+        this.fpsCount.innerText =
+        fps;
     }
 
     updateStatus(text){
