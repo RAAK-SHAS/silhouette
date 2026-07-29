@@ -212,12 +212,19 @@ render(hands,video){
     */
 
 
+    const canSegment =
+    video &&
+    video.readyState >= 2;
+
+
     const mask =
-    this.segmentation.processFrame(
+    canSegment
+    ? this.segmentation.processFrame(
 
         video
 
-    );
+    )
+    : null;
 
 
 
